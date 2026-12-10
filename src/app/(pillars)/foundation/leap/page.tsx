@@ -50,7 +50,7 @@ export default function FoundationLeapPage() {
     "@id": "https://leap.diamonddreamsgroup.com/#organization",
     "name": "Emma Collins Center for LEAP",
     "url": "https://leap.diamonddreamsgroup.com",
-    "logo": "https://diamonddreamsgroup.com/leap-logo.png",
+    "logo": "https://diamonddreamsgroup.com/leap-logo-blue.png",
     "description": "An initiative of Diamond Dreams Foundation empowering next-generation leaders and creative entrepreneurs.",
     "parentOrganization": {
       "@type": "Organization",

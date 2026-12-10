@@ -1,18 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { auth } from "@/auth";
+import { isAcademyAdmin } from "@/lib/academy-access";
 import bcrypt from "bcryptjs";
+import { randomBytes } from "node:crypto";
 
-async function checkAdminAccess() {
-  const session = await auth();
-  if (process.env.NODE_ENV === "development" || !session) {
-    return true;
-  }
-  return session?.user?.role === "ADMIN";
-}
-
-export async function GET(req: NextRequest) {
-  const isAllowed = await checkAdminAccess();
+export async function GET() {
+  const isAllowed = await isAcademyAdmin();
   if (!isAllowed) {
     return NextResponse.json({ error: "Access denied." }, { status: 403 });
   }
@@ -46,7 +39,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const isAllowed = await checkAdminAccess();
+  const isAllowed = await isAcademyAdmin();
   if (!isAllowed) {
     return NextResponse.json({ error: "Access denied." }, { status: 403 });
   }
@@ -61,10 +54,11 @@ export async function POST(req: NextRequest) {
 
       // Check if user exists, if not create stub
       let user = await db.user.findUnique({ where: { email } });
-      let wasCreated = false;
+      let temporaryPassword: string | undefined;
 
       if (!user) {
-        const passwordHash = await bcrypt.hash("TebiWelcome123!", 12);
+        temporaryPassword = randomBytes(18).toString("base64url");
+        const passwordHash = await bcrypt.hash(temporaryPassword, 12);
         user = await db.user.create({
           data: {
             email,
@@ -74,7 +68,6 @@ export async function POST(req: NextRequest) {
             role: "STUDENT"
           }
         });
-        wasCreated = true;
       }
 
       const reference = `manual_${Date.now()}`;
@@ -91,9 +84,9 @@ export async function POST(req: NextRequest) {
 
       return NextResponse.json({
         success: true,
-        wasCreated,
-        message: wasCreated 
-          ? `Placeholder account created for ${email} with password: TebiWelcome123! Enrollment successful.` 
+        wasCreated: Boolean(temporaryPassword),
+        message: temporaryPassword
+          ? `Account created and enrolled for ${email}. Temporary password: ${temporaryPassword}`
           : `Successfully enrolled existing user ${email}.`,
         enrollment
       });

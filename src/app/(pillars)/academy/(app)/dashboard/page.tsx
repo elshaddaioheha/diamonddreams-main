@@ -1,11 +1,13 @@
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import CourseProgress from "@/components/academy/CourseProgress";
 
 export default async function DashboardPage() {
   const session = await auth();
-  const userId = session?.user?.id ?? "dev-mock-user-id";
+  const userId = session?.user?.id;
+  if (!userId) redirect("/login?callbackUrl=%2Facademy%2Fdashboard");
 
   const enrollments = await db.enrollment.findMany({
     where: { userId },

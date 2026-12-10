@@ -1,19 +1,24 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import BridalHero from "@/components/bridal/hero";
+import Storefront from "@/components/catalog/Storefront";
 
 export const metadata: Metadata = {
   title: "Bridal",
+  alternates: { canonical: "/bridal" },
 };
 
-export default function BridalPage() {
+export const dynamic = "force-dynamic";
+
+export default async function BridalPage({ searchParams }: { searchParams: Promise<{ category?: string; q?: string }> }) {
+  const { category, q } = await searchParams;
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center px-6 text-center">
-      <span className="text-secondary font-bold uppercase tracking-widest text-sm mb-4">
-        Pillar
-      </span>
-      <h1 className="text-4xl md:text-5xl font-serif text-foreground">Bridal</h1>
-      <p className="mt-4 text-foreground/60 max-w-xl">
-        This pillar is coming soon.
-      </p>
+    <main>
+      <BridalHero />
+      <div className="bg-cream px-5 py-6 text-center">
+        <Link href="/decor/book?service=bridal" className="inline-flex min-h-11 items-center rounded-lg bg-gold px-5 text-sm font-semibold text-navy">Book a Bridal Fitting</Link>
+      </div>
+      <Storefront store="bridal" category={category} query={q} />
     </main>
   );
 }

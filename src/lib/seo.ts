@@ -2,8 +2,10 @@ export const siteMeta = {
   name: "Diamond Dreams Conglomerate",
   shortName: "Diamond Dreams",
   url: "https://diamonddreamsgroup.com",
+  academyUrl: "https://tebi.diamonddreamsgroup.com",
+  leapUrl: "https://leap.diamonddreamsgroup.com",
   description:
-    "Diamond Dreams Conglomerate is a luxury event, lifestyle, and educational brand incorporating Diamond Dreams Events, Diamond Dreams Decor, Diamond Dreams Bridal and Flower, Diamond Dreams Foundation (LEAP), and The Event Business Institute (TEBI).",
+    "Shop bridal, Diamond Girl, and décor collections, book event services and Diamond Garden visits in Jos, and explore the Diamond Dreams Academy and LEAP Foundation.",
   keywords: [
     "diamond dreams events",
     "diamond dreams decor",
@@ -22,7 +24,7 @@ export const siteMeta = {
     "Dr Emma Collins TEBI",
     "Diamond Dreams Conglomerate",
   ],
-  ogImage: "/og-image.jpg",
+  ogImage: "/bride_and_groom1.JPG",
   twitter: "@TEBIInstitute",
 };
 
@@ -35,7 +37,7 @@ export function generatePageMeta(title: string, description?: string) {
       description: description ?? siteMeta.description,
       url: siteMeta.url,
       siteName: siteMeta.name,
-      images: [{ url: siteMeta.ogImage, width: 1200, height: 630 }],
+      images: [siteMeta.ogImage],
       type: "website" as const,
     },
     twitter: {

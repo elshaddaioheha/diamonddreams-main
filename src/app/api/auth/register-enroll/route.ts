@@ -1,12 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
+import { isLocalAcademyPreview } from "@/lib/academy-access";
 
 export async function POST(req: NextRequest) {
   try {
     const { email, firstName, lastName, password, reference } = await req.json();
 
-    if (!email || !firstName || !lastName || !password || !reference) {
+    if (typeof email !== "string" || typeof firstName !== "string" || typeof lastName !== "string" ||
+        typeof password !== "string" || typeof reference !== "string" ||
+        !email.trim() || !firstName.trim() || !lastName.trim() || !reference) {
       return NextResponse.json({ error: "Missing required registration parameters." }, { status: 400 });
     }
 
@@ -18,32 +21,31 @@ export async function POST(req: NextRequest) {
     
     // Verify reference with Paystack (or bypass in local dev with "dev-test-ref" prefix)
     if (reference.startsWith("dev-test-ref")) {
-      // Offline/local testing shortcut: parse courseId from reference or pick first published course
-      const queryParams = new URL(req.url).searchParams;
-      const paramCourseId = reference.split("_")[1];
-      if (paramCourseId) {
-        courseId = paramCourseId;
-      } else {
-        const firstCourse = await db.course.findFirst({ where: { published: true } });
-        if (!firstCourse) {
-          return NextResponse.json({ error: "No published courses found to enroll in." }, { status: 404 });
-        }
-        courseId = firstCourse.id;
+      if (!isLocalAcademyPreview(req.headers.get("host"))) {
+        return NextResponse.json({ error: "Transaction invalid." }, { status: 400 });
       }
+      const course = await db.course.findFirst({ where: { slug: reference.split("_")[1], published: true }, select: { id: true } });
+      if (!course) return NextResponse.json({ error: "Course not found." }, { status: 404 });
+      courseId = course.id;
     } else {
       const verifyRes = await fetch(
-        `https://api.paystack.co/transaction/verify/${reference}`,
+        `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,
         {
           headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` },
         }
       );
 
       const paystackData = await verifyRes.json();
-      if (!paystackData.status || paystackData.data?.status !== "success") {
+      if (!verifyRes.ok || !paystackData.status || paystackData.data?.status !== "success" ||
+          paystackData.data.reference !== reference) {
         return NextResponse.json({ error: "Payment verification failed. Unsuccessful transaction." }, { status: 400 });
       }
 
       const metadata = paystackData.data.metadata;
+      if (metadata?.isAnonymous !== true || typeof metadata.email !== "string" ||
+          metadata.email.trim().toLowerCase() !== email.trim().toLowerCase()) {
+        return NextResponse.json({ error: "Use the email address from your payment." }, { status: 400 });
+      }
       courseId = metadata.courseId;
     }
 

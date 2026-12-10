@@ -1,145 +1,105 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
+import { ChevronDown, ShoppingCart, UserRound } from "lucide-react";
+import { getSession, signOut } from "next-auth/react";
+import { accountLinks, academyLink, homeLink, leapLink, serviceLinks, shopCategories } from "@/lib/site-navigation";
+import { shopLoginHref } from "@/lib/shop-format";
+import ShopDrawer from "./ShopDrawer";
 
-const LEFT_LINKS = [
-    { name: "Bridal", href: "/bridal" },
-    { name: "Decor", href: "/decor" },
-];
-
-const RIGHT_LINKS = [
-    { name: "The Academy", href: "/academy" },
-    { name: "LEAP", href: "/foundation/leap" },
-];
-
-const ALL_LINKS = [...LEFT_LINKS, ...RIGHT_LINKS];
+type MenuName = "shop" | "services" | "account";
+const menus = [
+  { id: "shop", label: "Shop", links: shopCategories },
+  { id: "services", label: "Services", links: serviceLinks },
+] as const;
+const navLink = "inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-sm font-semibold text-cream hover:text-[#f2d691] focus-visible:outline-2 focus-visible:outline-gold lg:px-3";
+const iconLink = "grid size-11 place-items-center rounded-lg text-cream hover:text-[#f2d691] focus-visible:outline-2 focus-visible:outline-gold";
+const panel = "absolute top-full z-50 min-w-48 rounded-xl border border-gold/30 bg-cream p-2 text-navy shadow-xl";
+const panelLink = "flex min-h-10 w-full items-center rounded-lg px-3 py-2 text-left text-sm font-semibold hover:bg-gold/20 focus-visible:outline-2 focus-visible:outline-navy";
 
 export default function Navbar() {
-    const pathname = usePathname() ?? "/";
-    const [isScrolled, setIsScrolled] = useState(false);
-    const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const pathname = usePathname();
+  const header = useRef<HTMLElement>(null);
+  const activeTrigger = useRef<HTMLButtonElement>(null);
+  const [scrolled, setScrolled] = useState(false);
+  const [menu, setMenu] = useState<MenuName | null>(null);
+  const [name, setName] = useState("");
+  const [returnTo, setReturnTo] = useState(pathname || "/");
 
-    useEffect(() => {
-        const handleScroll = () => setIsScrolled(window.scrollY > 50);
-        handleScroll();
-        window.addEventListener("scroll", handleScroll);
-        return () => window.removeEventListener("scroll", handleScroll);
-    }, []);
+  useEffect(() => {
+    const updateScroll = () => setScrolled(window.scrollY > 48);
+    updateScroll();
+    window.addEventListener("scroll", updateScroll, { passive: true });
+    return () => window.removeEventListener("scroll", updateScroll);
+  }, []);
 
-    // Transparent only over the homepage's dark hero image; solid navy on
-    // every cream-themed page and once scrolled.
-    const solid = isScrolled || pathname !== "/";
+  useEffect(() => {
+    if (!menu) return;
+    const onPointer = (event: PointerEvent) => {
+      if (event.target instanceof Node && !header.current?.contains(event.target)) setMenu(null);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMenu(null);
+        activeTrigger.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menu]);
 
-    const linkClass =
-        "font-body text-[10px] uppercase tracking-[0.2em] text-cream/70 hover:text-gold transition-colors duration-300";
+  function toggle(next: MenuName, button: HTMLButtonElement) {
+    activeTrigger.current = button;
+    setMenu(menu === next ? null : next);
+    if (next === "account" && menu !== "account") {
+      setReturnTo(window.location.pathname + window.location.search);
+      void getSession().then((session) => setName(session?.user?.name || session?.user?.email || ""));
+    }
+  }
 
-    return (
-        <motion.header
-            initial={{ y: -100 }}
-            animate={{ y: 0 }}
-            transition={{ duration: 0.8, ease: "easeOut" }}
-            className={`fixed top-0 w-full z-50 transition-all duration-500 border-b ${
-                solid
-                    ? "bg-navy/90 backdrop-blur-md border-gold/10 py-4"
-                    : "bg-transparent border-transparent py-8"
-            }`}
-        >
-            <div className="max-w-7xl mx-auto px-6 md:px-12 flex justify-between items-center">
-                {/* Left links (desktop) */}
-                <nav className="hidden md:flex gap-8 flex-1">
-                    {LEFT_LINKS.map((link) => (
-                        <Link key={link.name} href={link.href} className={linkClass}>
-                            {link.name}
-                        </Link>
-                    ))}
-                </nav>
+  return <header ref={header} data-home-top={pathname === "/" && !scrolled}
+    className="site-header fixed top-0 z-50 w-full border-b border-gold/15 bg-navy py-2.5 transition-[background-color,border-color,padding] duration-300 motion-reduce:transition-none">
+    <div className="mx-auto grid max-w-7xl grid-cols-[auto_1fr_auto] items-center gap-1 px-3 sm:px-6 md:gap-4 lg:px-12">
+      <ShopDrawer />
+      <Link href={homeLink.href} onClick={() => setMenu(null)}
+        className="flex min-w-0 items-center justify-self-center rounded-md md:justify-self-start focus-visible:outline-2 focus-visible:outline-gold">
+        <Image src="/dd-hero-logo.png" alt="Diamond Dreams home" width={180} height={50} preload={false}
+          className="h-9 w-auto max-w-full object-contain sm:h-10" />
+      </Link>
 
-                {/* Center/Left logo */}
-                <Link
-                    href="/"
-                    className="flex-1 flex items-center justify-start md:justify-center md:flex-none"
-                >
-                    <Image
-                        src="/dd-hero-logo.png"
-                        alt="Diamond Dreams"
-                        width={200}
-                        height={50}
-                        priority
-                        className={`transition-all duration-500 object-contain ${
-                            solid ? "h-10 w-auto" : "h-12 w-auto"
-                        }`}
-                    />
-                </Link>
+      <nav aria-label="Main navigation" className="hidden items-center justify-center gap-1 sm:gap-2 md:flex lg:gap-5">
+        {menus.map(({ id, label, links }) => <div className="relative" key={id}>
+          <button className={navLink} type="button" aria-expanded={menu === id} aria-controls={"nav-" + id}
+            onClick={(event) => toggle(id, event.currentTarget)}>
+            {label} <ChevronDown aria-hidden="true" size={15} />
+          </button>
+          <ul id={"nav-" + id} hidden={menu !== id} className={panel + " left-0"}>
+            {links.map(({ label, href }) => <li key={href}><Link href={href} onClick={() => setMenu(null)} className={panelLink}>{label}</Link></li>)}
+          </ul>
+        </div>)}
+        {[academyLink, leapLink].map(({ label, href }) => <Link href={href} key={href} onClick={() => setMenu(null)} className={navLink}>{label}</Link>)}
+      </nav>
 
-                {/* Right links (desktop) + mobile toggle */}
-                <div className="flex items-center justify-end gap-8 flex-1">
-                    <nav className="hidden md:flex gap-8">
-                        {RIGHT_LINKS.map((link) => (
-                            <Link key={link.name} href={link.href} className={linkClass}>
-                                {link.name}
-                            </Link>
-                        ))}
-                    </nav>
-
-                    <button
-                        className="md:hidden text-cream w-8 h-8 relative flex flex-col items-center justify-center focus:outline-none"
-                        onClick={() => setIsMenuOpen(!isMenuOpen)}
-                        aria-label="Toggle menu"
-                    >
-                        <div className="w-6 h-4 relative flex flex-col justify-between items-center">
-                            <motion.span
-                                animate={isMenuOpen ? { rotate: 45, y: 7 } : { rotate: 0, y: 0 }}
-                                transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-                                className="w-full h-px bg-cream rounded-full origin-center"
-                            />
-                            <motion.span
-                                animate={isMenuOpen ? { opacity: 0 } : { opacity: 1 }}
-                                transition={{ duration: 0.3 }}
-                                className="w-full h-px bg-cream rounded-full"
-                            />
-                            <motion.span
-                                animate={isMenuOpen ? { rotate: -45, y: -7 } : { rotate: 0, y: 0 }}
-                                transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-                                className="w-full h-px bg-cream rounded-full origin-center"
-                            />
-                        </div>
-                    </button>
-                </div>
-            </div>
-
-            {/* Mobile menu */}
-            <AnimatePresence>
-                {isMenuOpen && (
-                    <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: "auto" }}
-                        exit={{ opacity: 0, height: 0 }}
-                        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-                        className="absolute top-full left-0 right-0 bg-navy/95 backdrop-blur-lg border-t border-gold/20 flex flex-col items-center gap-6 py-10 md:hidden overflow-hidden"
-                    >
-                        {ALL_LINKS.map((link, i) => (
-                            <motion.div
-                                key={link.name}
-                                initial={{ opacity: 0, y: -10 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: i * 0.08 + 0.15 }}
-                            >
-                                <Link
-                                    href={link.href}
-                                    onClick={() => setIsMenuOpen(false)}
-                                    className="font-body text-xs uppercase tracking-[0.25em] text-cream/80 hover:text-gold transition-colors"
-                                >
-                                    {link.name}
-                                </Link>
-                            </motion.div>
-                        ))}
-                    </motion.div>
-                )}
-            </AnimatePresence>
-        </motion.header>
-    );
+      <div className="flex items-center justify-end gap-1">
+        <div className="relative hidden md:block">
+          <button type="button" aria-label="Account" aria-controls="nav-account" aria-expanded={menu === "account"}
+            onClick={(event) => toggle("account", event.currentTarget)} className={iconLink}><UserRound aria-hidden="true" size={21} /></button>
+          <div id="nav-account" hidden={menu !== "account"} className={panel + " right-0"}>
+            {name ? <p className="max-w-60 break-words px-3 py-2 text-sm font-semibold">{name}</p>
+              : <Link href={shopLoginHref(returnTo)} onClick={() => setMenu(null)} className={panelLink}>Log in / Sign up</Link>}
+            {accountLinks.map(({ label, href }) => <Link key={href} href={href} onClick={() => setMenu(null)} className={panelLink}>{label}</Link>)}
+            {name && <button type="button" className={panelLink} onClick={() => signOut({ redirectTo: homeLink.href })}>Sign out</button>}
+          </div>
+        </div>
+        <Link href="/cart" className={iconLink} onClick={() => setMenu(null)} aria-label="Cart"><ShoppingCart aria-hidden="true" size={21} /></Link>
+      </div>
+    </div>
+  </header>;
 }

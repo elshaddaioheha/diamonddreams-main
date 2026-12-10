@@ -15,13 +15,13 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         password: { label: "Password", type: "password" },
       },
       async authorize(credentials) {
-        if (!credentials?.email || !credentials?.password) return null;
-        const user = await db.user.findUnique({
-          where: { email: credentials.email as string },
-        });
+        if (typeof credentials?.email !== "string" || typeof credentials.password !== "string") return null;
+        const email = credentials.email.trim();
+        const user = await db.user.findUnique({ where: { email } }) ??
+          await db.user.findFirst({ where: { email: { equals: email, mode: "insensitive" } } });
         if (!user) return null;
         const valid = await bcrypt.compare(
-          credentials.password as string,
+          credentials.password,
           user.passwordHash
         );
         if (!valid) return null;

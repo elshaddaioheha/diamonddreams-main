@@ -1,12 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { auth } from "@/auth";
+import { isLocalAcademyPreview } from "@/lib/academy-access";
 
 export async function POST(req: NextRequest) {
-  // Only allow in development or for localhost connections to keep it secure
-  const isLocal = req.headers.get("host")?.includes("localhost") || req.headers.get("host")?.includes("127.0.0.1");
-  if (!isLocal && process.env.NODE_ENV === "production") {
-    return NextResponse.json({ error: "Unauthorized endpoint." }, { status: 403 });
+  if (!isLocalAcademyPreview(req.headers.get("host"))) {
+    return NextResponse.json({ error: "Not found." }, { status: 404 });
   }
 
   const session = await auth();

@@ -26,6 +26,7 @@ model User {
   email        String   @unique
   firstName    String
   lastName     String
+  phone        String?
   passwordHash String
   role         Role     @default(STUDENT)
 
@@ -36,6 +37,7 @@ model User {
   // Services & commerce
   bookings Booking[]
   orders   Order[]
+  wishlist WishlistItem[]
 
   // Foundation
   donations    Donation[]
@@ -115,11 +117,17 @@ model LessonProgress {
 
 model Booking {
   id          String        @id @default(cuid())
-  userId      String
-  user        User          @relation(fields: [userId], references: [id])
+  userId      String?
+  user        User?         @relation(fields: [userId], references: [id])
   type        BookingType
   status      BookingStatus @default(REQUESTED)
   scheduledAt DateTime?
+  preferredDate DateTime?   @db.Date
+  contactName String?
+  contactPhone String?
+  contactEmail String?
+  eventType String?
+  requestToken String? @unique
   notes       String?       @db.Text
   amount      Int           @default(0) // in kobo — 0 = free consultation
   paystackRef String?       @unique // Paystack transaction reference
@@ -129,6 +137,8 @@ model Booking {
 enum BookingType {
   DECOR_CONSULTATION
   BRIDAL_FITTING
+  EVENT_PLANNING
+  GARDEN_VISIT
 }
 
 enum BookingStatus {
@@ -147,22 +157,37 @@ model Product {
   description String      @db.Text
   price       Int         // in kobo (NGN × 100)
   imageUrl    String?
+  sizeLabel   String?
   category    String?     // pillar / collection tag (e.g. "bridal")
   stock       Int?        // null = unlimited / made-to-order
   published   Boolean     @default(false)
   orderItems  OrderItem[]
+  wishlist    WishlistItem[]
   createdAt   DateTime    @default(now())
 }
 
 model Order {
   id          String      @id @default(cuid())
-  userId      String
-  user        User        @relation(fields: [userId], references: [id])
+  userId      String?
+  user        User?       @relation(fields: [userId], references: [id])
   items       OrderItem[]
   total       Int         // in kobo — sum of line items at time of purchase
   status      OrderStatus @default(PENDING)
   paystackRef String?     @unique // Paystack transaction reference
+  guestToken  String?     @unique
+  customerName String?
+  customerEmail String?
+  customerPhone String?
+  deliveryMethod String?
+  deliveryAddress String? @db.Text
+  deliveryFee Int @default(0)
+  paymentMethod String?
+  paystackCheckoutUrl String?
+  expiresAt DateTime?
   createdAt   DateTime    @default(now())
+
+  @@index([status, expiresAt])
+  @@index([userId, createdAt])
 }
 
 model OrderItem {
@@ -173,6 +198,19 @@ model OrderItem {
   product   Product @relation(fields: [productId], references: [id])
   quantity  Int     @default(1)
   unitPrice Int     // in kobo — price snapshot at purchase time
+  sizeLabel String?
+  weddingDate DateTime? @db.Date
+}
+
+model WishlistItem {
+  userId    String
+  productId String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, productId])
+  @@index([productId])
 }
 
 enum OrderStatus {
@@ -180,6 +218,8 @@ enum OrderStatus {
   PAID
   FULFILLED
   CANCELLED
+  EXPIRED
+  PAID_REVIEW
 }
 
 // ─── Foundation — Donations & Applications ───────────────────────────────────

@@ -74,7 +74,20 @@ h6 {
 }
 
 @layer utilities {
+  body:has(#homepage-heading) .site-header[data-home-top="true"] {
+    background-color: transparent;
+    border-color: transparent;
+    padding-block: 1rem;
+  }
+
   .text-balance {
     text-wrap: balance;
+  }
+
+  .dd-shop-pattern {
+    background-color: #faf9fb;
+    background-image: linear-gradient(rgb(255 255 255 / 77%), rgb(255 255 255 / 77%)), url("/shop/pattern.jpg");
+    background-position: center top;
+    background-size: auto, 402px auto;
   }
 }

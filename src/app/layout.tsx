@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import SiteChrome from "@/components/global/SiteChrome";
+import { siteMeta } from "@/lib/seo";
 import "./globals.css";
 
 // Diamond Dreams type system fallbacks for offline compilation
@@ -8,13 +9,12 @@ const lato = { variable: "lato-font" };
 const cormorant = { variable: "cormorant-font" };
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://diamonddreamsgroup.com"),
+  metadataBase: new URL(siteMeta.url),
   title: {
     default: "Diamond Dreams Conglomerate",
     template: "%s | Diamond Dreams Conglomerate",
   },
-  description:
-    "Diamond Dreams Conglomerate is a luxury event, lifestyle, and educational brand incorporating Diamond Dreams Events, Diamond Dreams Decor, Diamond Dreams Bridal and Flower, Diamond Dreams Foundation (LEAP), and The Event Business Institute (TEBI).",
+  description: siteMeta.description,
   keywords: [
     "diamond dreams events",
     "diamond dreams decor",
@@ -40,22 +40,18 @@ export const metadata: Metadata = {
     follow: true,
     googleBot: { index: true, follow: true },
   },
-  alternates: { canonical: "/" },
   openGraph: {
     title: "Diamond Dreams Conglomerate",
-    description:
-      "Diamond Dreams Conglomerate is a luxury event, lifestyle, and educational brand incorporating Diamond Dreams Events, Diamond Dreams Decor, Diamond Dreams Bridal and Flower, Diamond Dreams Foundation (LEAP), and The Event Business Institute (TEBI).",
-    url: "https://diamonddreamsgroup.com",
+    description: siteMeta.description,
     siteName: "Diamond Dreams Conglomerate",
-    images: [{ url: "/og-image.jpg", width: 1200, height: 630 }],
+    images: [siteMeta.ogImage],
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
     title: "Diamond Dreams Conglomerate",
-    description:
-      "Diamond Dreams Conglomerate is a luxury event, lifestyle, and educational brand incorporating Diamond Dreams Events, Diamond Dreams Decor, Diamond Dreams Bridal and Flower, Diamond Dreams Foundation (LEAP), and The Event Business Institute (TEBI).",
-    images: ["/og-image.jpg"],
+    description: siteMeta.description,
+    images: [siteMeta.ogImage],
   },
   icons: {
     icon: "/ddlogo-dark.JPG",
