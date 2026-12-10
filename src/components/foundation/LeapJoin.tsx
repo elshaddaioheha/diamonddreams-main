@@ -22,8 +22,7 @@ export default function LeapJoin() {
     message: "",
   });
 
-  const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState(false);
+  const [draftLink, setDraftLink] = useState("");
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
 
   useGSAP(() => {
@@ -69,20 +68,12 @@ export default function LeapJoin() {
     e.preventDefault();
     if (!validate()) return;
 
-    setLoading(true);
-
     const subject = encodeURIComponent(`LEAP Collaboration Inquiry - ${formData.name}`);
     const bodyText = `Name: ${formData.name}\nEmail: ${formData.email}\nOrganization: ${formData.org || "N/A"}\nPreferred Involvement: ${formData.role}\n\nMessage:\n${formData.message}`;
     const mailtoUrl = `mailto:diamondreamsevents@gmail.com?subject=${subject}&body=${encodeURIComponent(bodyText)}`;
 
-    // Redirect to mailto
+    setDraftLink(mailtoUrl);
     window.location.href = mailtoUrl;
-
-    setTimeout(() => {
-      setLoading(false);
-      setSuccess(true);
-      setFormData({ name: "", email: "", org: "", role: "partner", message: "" });
-    }, 1000);
   };
 
   return (
@@ -149,7 +140,7 @@ export default function LeapJoin() {
           <div className="join-reveal-right lg:col-span-7">
             <div className="bg-[#FBF7EE] p-8 md:p-12 rounded-[2.5rem] border border-[#0B1F3A]/5 shadow-xl shadow-[#0B1F3A]/5 relative overflow-hidden h-full flex flex-col justify-center">
               <AnimatePresence mode="wait">
-                {!success ? (
+                {!draftLink ? (
                   <motion.form
                     key="partnership-form"
                     onSubmit={handleSubmit}
@@ -252,23 +243,10 @@ export default function LeapJoin() {
                     {/* Submit Button */}
                     <button
                       type="submit"
-                      disabled={loading}
                       className="w-full py-4.5 bg-[#0B1F3A] text-cream font-body text-xs uppercase tracking-widest font-semibold rounded-2xl hover:bg-gold hover:text-[#0B1F3A] transition-all duration-300 shadow-xl shadow-[#0B1F3A]/10 flex items-center justify-center gap-3 cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed"
                     >
-                      {loading ? (
-                        <>
-                          <svg className="animate-spin h-4 w-4 text-current" viewBox="0 0 24 24" fill="none">
-                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                          </svg>
-                          <span>Sending Request...</span>
-                        </>
-                      ) : (
-                        <>
-                          <span>Submit Partnership Request</span>
-                          <Send size={12} />
-                        </>
-                      )}
+                      <span>Open Email Draft</span>
+                      <Send size={12} />
                     </button>
                   </motion.form>
                 ) : (
@@ -283,16 +261,17 @@ export default function LeapJoin() {
                       <CheckCircle size={40} className="animate-bounce" />
                     </div>
                     <div className="space-y-2">
-                      <h3 className="font-display font-semibold text-2xl text-[#0B1F3A]">Request Sent Successfully</h3>
+                      <h3 className="font-display font-semibold text-2xl text-[#0B1F3A]">Your email draft is ready</h3>
                       <p className="font-body text-sm text-[#0B1F3A]/70 max-w-md mx-auto">
-                        Thank you for your interest in LEAP. A representative from the Diamond Dreams Foundation will reach out to you shortly via email to discuss details.
+                        Review the draft in your email app and send it to the LEAP team.
                       </p>
                     </div>
-                    <button
-                      onClick={() => setSuccess(false)}
+                    <a href={draftLink} className="text-sm font-semibold underline underline-offset-4">Reopen email draft</a>
+                    <button type="button"
+                      onClick={() => setDraftLink("")}
                       className="px-6 py-3 border border-[#0B1F3A]/10 hover:border-[#0B1F3A] rounded-full font-body text-[10px] uppercase tracking-widest text-[#0B1F3A]/70 hover:text-[#0B1F3A] transition-all cursor-pointer"
                     >
-                      Submit Another Inquiry
+                      Edit inquiry
                     </button>
                   </motion.div>
                 )}

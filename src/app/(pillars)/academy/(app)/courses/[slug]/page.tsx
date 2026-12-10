@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { notFound } from "next/navigation";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { CheckCircle2, Lock } from "lucide-react";
 import CourseProgress from "@/components/academy/CourseProgress";
 import AnonymousEnrollmentCard from "@/components/academy/AnonymousEnrollmentCard";
+import { isLocalAcademyPreview } from "@/lib/academy-access";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -17,10 +19,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     where: { slug },
   });
 
-  if (!course) {
+  if (!course?.published) {
     return {
       title: "Course | TEBI",
       description: "Learn how to build a structured event business.",
+      robots: { index: false },
     };
   }
 
@@ -61,7 +64,7 @@ export default async function CoursePage({ params }: Props) {
   const { slug } = await params;
   const session = await auth();
   const isLoggedIn = session?.user !== undefined && session?.user !== null;
-  const userId = session?.user?.id ?? "dev-mock-user-id";
+  const userId = session?.user?.id;
 
   let course = await db.course.findUnique({
     where: { slug },
@@ -76,7 +79,7 @@ export default async function CoursePage({ params }: Props) {
   });
 
   // Dynamic seeding of course outlines on search-miss (to ensure developer inspect works on fresh DBs)
-  if (!course) {
+  if (!course && isLocalAcademyPreview((await headers()).get("host"))) {
     const defaultCourses: Record<string, any> = {
       "intro-to-event-planning": {
         title: "Introduction to Event Planning Business",
@@ -145,13 +148,13 @@ export default async function CoursePage({ params }: Props) {
   if (!course) notFound();
 
   const [enrollment, completedIds, userRecord] = await Promise.all([
-    db.enrollment.findUnique({
+    userId ? db.enrollment.findUnique({
       where: { userId_courseId: { userId, courseId: course.id } },
-    }),
-    db.lessonProgress.findMany({
+    }) : null,
+    userId ? db.lessonProgress.findMany({
       where: { userId, completed: true, lesson: { module: { courseId: course.id } } },
       select: { lessonId: true },
-    }),
+    }) : [],
     isLoggedIn && session?.user?.id
       ? db.user.findUnique({
           where: { id: session.user.id },
@@ -160,15 +163,16 @@ export default async function CoursePage({ params }: Props) {
       : null,
   ]);
 
+  if (!course.published && !enrollment && session?.user?.role !== "ADMIN") notFound();
   const completedSet = new Set(completedIds.map((p) => p.lessonId));
   const totalLessons = course.modules.flatMap((m) => m.lessons).length;
   const completedCount = completedSet.size;
 
-  const isEnrolled = enrollment !== null || userId === "dev-mock-user-id";
+  const isEnrolled = enrollment !== null;
 
   return (
     <div className="max-w-4xl mx-auto px-6 py-16">
-      <Link href="/academy/dashboard" className="text-secondary text-sm font-medium mb-8 inline-block hover:underline">
+      <Link href={isEnrolled ? "/academy/dashboard" : "/academy#courses"} className="text-secondary text-sm font-medium mb-8 inline-block hover:underline">
         ← My Courses
       </Link>
 
@@ -184,7 +188,7 @@ export default async function CoursePage({ params }: Props) {
         </div>
       )}
 
-      {enrollment === null && (
+      {enrollment === null && course.published && (
         <div className="mb-12">
           <AnonymousEnrollmentCard
             courseId={course.id}
@@ -195,11 +199,6 @@ export default async function CoursePage({ params }: Props) {
             userFirstName={userRecord?.firstName}
             userLastName={userRecord?.lastName}
           />
-          {userId === "dev-mock-user-id" && (
-            <div className="mt-4 p-3 bg-green-500/10 text-green-600 text-xs text-center font-semibold rounded-xl border border-green-500/20 max-w-2xl mx-auto">
-              🔍 Dev Inspect Mode: Gating removed. Lessons below are unlocked for preview.
-            </div>
-          )}
         </div>
       )}
 

@@ -1,20 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { auth } from "@/auth";
+import { isAcademyAdmin } from "@/lib/academy-access";
 import slugify from "slugify";
 
-// Helper to check for admin access (with developer bypass)
-async function checkAdminAccess() {
-  const session = await auth();
-  if (process.env.NODE_ENV === "development" || !session) {
-    // Bypass in local development to allow inspection
-    return true;
-  }
-  return session?.user?.role === "ADMIN";
-}
-
-export async function GET(req: NextRequest) {
-  const isAllowed = await checkAdminAccess();
+export async function GET() {
+  const isAllowed = await isAcademyAdmin();
   if (!isAllowed) {
     return NextResponse.json({ error: "Access denied." }, { status: 403 });
   }
@@ -37,7 +27,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const isAllowed = await checkAdminAccess();
+  const isAllowed = await isAcademyAdmin();
   if (!isAllowed) {
     return NextResponse.json({ error: "Access denied." }, { status: 403 });
   }

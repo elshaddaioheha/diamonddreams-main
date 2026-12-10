@@ -46,7 +46,7 @@ function ConfirmPaymentContent() {
       setVerifying(true);
       setVerifyError("");
       try {
-        const res = await fetch(`/api/payments/check-reference?reference=${reference}`);
+        const res = await fetch(`/api/payments/check-reference?reference=${encodeURIComponent(reference)}`);
         const data = await res.json();
         if (!res.ok) {
           throw new Error(data.error ?? "Failed to verify payment details.");
@@ -127,6 +127,16 @@ function ConfirmPaymentContent() {
         <Link href="/academy" className="inline-block px-6 py-3 bg-brand text-white rounded-full font-bold hover:bg-brand-light">
           Return to Academy
         </Link>
+      </Card>
+    );
+  }
+
+  if (!reference && process.env.NODE_ENV !== "development") {
+    return (
+      <Card className="max-w-md mx-auto text-center space-y-5">
+        <h2 className="text-2xl font-semibold text-primary">Payment confirmation</h2>
+        <p className="text-sm text-primary/70">Open the confirmation link from your Paystack checkout.</p>
+        <Link href="/academy" className="font-semibold text-primary underline">Return to Academy</Link>
       </Card>
     );
   }

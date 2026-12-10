@@ -6,11 +6,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import ShopAccountForm from "@/components/catalog/ShopAccountForm";
+import { shopReturnPath } from "@/lib/shop-format";
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectTo = searchParams.get("redirectTo") || searchParams.get("callbackUrl") || "/academy/dashboard";
+  const redirectTo = shopReturnPath(searchParams.get("redirectTo") || searchParams.get("callbackUrl"), "/academy/dashboard");
   
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -74,7 +76,11 @@ function LoginForm() {
   );
 }
 
-export default function LoginPage() {
+function LoginContent() {
+  const searchParams = useSearchParams();
+  if (searchParams.get("shop") === "1") {
+    return <ShopAccountForm returnTo={shopReturnPath(searchParams.get("callbackUrl"))} register={searchParams.get("mode") === "register"} />;
+  }
   return (
     <div className="min-h-screen flex items-center justify-center px-6 bg-background">
       <div className="w-full max-w-md">
@@ -99,4 +105,8 @@ export default function LoginPage() {
       </div>
     </div>
   );
+}
+
+export default function LoginPage() {
+  return <Suspense fallback={<div className="p-8 text-center">Loading…</div>}><LoginContent /></Suspense>;
 }

@@ -1,6 +1,6 @@
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import VideoPlayer from "@/components/academy/VideoPlayer";
 import MarkCompleteButton from "@/components/academy/MarkCompleteButton";
@@ -13,7 +13,11 @@ interface Props {
 export default async function LessonPage({ params }: Props) {
   const { slug, lessonSlug } = await params;
   const session = await auth();
-  const userId = session?.user?.id ?? "dev-mock-user-id";
+  const userId = session?.user?.id;
+  if (!userId) {
+    const path = "/academy/courses/" + encodeURIComponent(slug) + "/lessons/" + encodeURIComponent(lessonSlug);
+    redirect("/login?callbackUrl=" + encodeURIComponent(path));
+  }
 
   const lesson = await db.lesson.findFirst({
     where: { slug: lessonSlug, module: { course: { slug } } },
@@ -35,7 +39,7 @@ export default async function LessonPage({ params }: Props) {
   const enrollment = await db.enrollment.findUnique({
     where: { userId_courseId: { userId, courseId } },
   });
-  if (!enrollment && userId !== "dev-mock-user-id") notFound();
+  if (!enrollment) notFound();
 
   const progress = await db.lessonProgress.findUnique({
     where: { userId_lessonId: { userId, lessonId: lesson.id } },

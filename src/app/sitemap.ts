@@ -1,15 +1,13 @@
-import { MetadataRoute } from "next";
-
-const BASE = "https://theeventbusinessinstitute.com";
+import type { MetadataRoute } from "next";
+import { academyLink, appointmentsLink, companyLinks, leapLink, shopCategories } from "@/lib/site-navigation";
+import { siteMeta } from "@/lib/seo";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const lastModified = new Date();
+  const paths = ["/", ...shopCategories.map(({ href }) => href.split("#")[0]), "/bridal/size-guide", appointmentsLink.href,
+    ...companyLinks.filter(({ href }) => href !== academyLink.href && href !== leapLink.href).map(({ href }) => href)];
   return [
-    { url: BASE, lastModified, priority: 1.0 },
-    { url: `${BASE}/decor`, lastModified, priority: 0.8 },
-    { url: `${BASE}/bridal`, lastModified, priority: 0.8 },
-    { url: `${BASE}/foundation`, lastModified, priority: 0.8 },
-    { url: `${BASE}/resources`, lastModified, priority: 0.7 },
-    { url: `${BASE}/about`, lastModified, priority: 0.7 },
+    ...paths.map((path) => ({ url: new URL(path, siteMeta.url).href })),
+    { url: siteMeta.academyUrl + "/" },
+    { url: siteMeta.leapUrl + "/" },
   ];
 }

@@ -1,18 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { auth } from "@/auth";
+import { isAcademyAdmin } from "@/lib/academy-access";
 import slugify from "slugify";
 
-async function checkAdminAccess() {
-  const session = await auth();
-  if (process.env.NODE_ENV === "development" || !session) {
-    return true;
-  }
-  return session?.user?.role === "ADMIN";
-}
-
 export async function POST(req: NextRequest) {
-  const isAllowed = await checkAdminAccess();
+  const isAllowed = await isAcademyAdmin();
   if (!isAllowed) {
     return NextResponse.json({ error: "Access denied." }, { status: 403 });
   }
