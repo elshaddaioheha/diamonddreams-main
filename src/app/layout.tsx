@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import SiteChrome from "@/components/global/SiteChrome";
 import { siteMeta } from "@/lib/seo";
 import "./globals.css";
@@ -127,6 +128,7 @@ export default function RootLayout({
           and the authenticated academy app, which carry their own chrome).
         */}
         <SiteChrome>{children}</SiteChrome>
+        <Analytics />
       </body>
     </html>
   );
