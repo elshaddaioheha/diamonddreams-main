@@ -14,8 +14,9 @@ const slides = [
   {
     title: "Diamond Dreams",
     description: "Shop bridal and lifestyle collections, book event services, and discover the Diamond Dreams Academy.",
-    image: "/bride_and_groom1.JPG",
-    position: "center 40%",
+    image: "/home/diamond-dreams-wedding.png",
+    position: "center 45%",
+    portrait: true,
     href: "#shop",
     action: "Shop Collections",
   },
@@ -28,7 +29,7 @@ const slides = [
     action: "Explore the Academy",
   },
   { ...decoration, title: "Event Decoration", action: "Book a Consultation" },
-  { ...bridal, title: "Bridal Dresses & Accessories", action: "Shop Bridal" },
+  { ...bridal, title: "Bridal Dresses & Accessories", portrait: true, action: "Shop Bridal" },
   { ...girl, title: girl.label, action: "Shop Diamond Girl" },
   { ...garden, title: garden.label, image: "/home/event-planning.jpg", position: "center", action: "Book a Garden Visit" },
   {
@@ -80,9 +81,11 @@ export default function HeroCarousel() {
     >
       <div aria-hidden="true" className="absolute inset-0 -z-20">
         {slides.map((item, index) => (index === 0 || index === active || index === next) && (
-          <Image key={item.title} src={item.image} alt="" fill sizes="100vw" preload={index === 0}
-            style={{ objectPosition: item.position }}
-            className={"object-cover motion-safe:transition-opacity motion-safe:duration-300 " + (index === 0 || index === active ? "opacity-100" : "opacity-0")} />
+          <div key={item.title} className={"absolute inset-0 " + (item.portrait ? "md:left-[42%]" : "")}>
+            <Image src={item.image} alt="" fill sizes={item.portrait ? "(min-width: 768px) 58vw, 100vw" : "100vw"} preload={index === 0}
+              style={{ objectPosition: item.position }}
+              className={"object-cover motion-safe:transition-opacity motion-safe:duration-300 " + (index === 0 || index === active ? "opacity-100" : "opacity-0")} />
+          </div>
         ))}
       </div>
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-t from-[#091628] from-5% via-[#091628]/70 to-[#091628]/25 md:bg-linear-to-r md:from-[#091628] md:via-[#091628]/75 md:to-[#091628]/25" />
