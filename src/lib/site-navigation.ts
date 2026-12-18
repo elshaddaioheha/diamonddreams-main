@@ -5,7 +5,7 @@ export const appointmentsLink = { label: "All Appointments", href: "/appointment
 export const bridalFittingLink = { label: "Bridal Fitting", href: "/decor/book?service=bridal" };
 
 export const shopCategories = [
-  { label: "Bridal", href: "/bridal#collection", description: "Wedding gowns and accessories", image: "/home/bridal.png", position: "center 16%" },
+  { label: "Bridal", href: "/bridal#collection", description: "Wedding gowns and accessories", image: "/home/bridal-couple.png", position: "center 53%" },
   { label: "Diamond Girl", href: "/girl#collection", description: "Clothing, gifts, and accessories", image: "/home/diamond-girl.jpg", position: "center 42%" },
   { label: "Decor Items", href: "/decor#collection", description: "Flowers, vases, and finishing touches", image: "/home/decor-items.png" },
 ] as const;
